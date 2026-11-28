@@ -1,6 +1,6 @@
 =====================================
  CWW HANDBOOK
- Version 2026 (v1.3)
+ Version 2026 (v1.3.1)
 =====================================
 
 ABOUT
@@ -67,6 +67,39 @@ else:
 
   Blank lines and comments between the if and the else
   are fine. An if can only have one else.
+
+if x ? y then   (more than one command)
+  If you want to run several commands, end the line with
+  "then" and put the commands below it, indented with a
+  tab or at least 2 spaces:
+
+    if puk < abracadabra then
+      type("hello")
+      type("hi")
+
+  One command goes on the same line, several go below.
+  The commands can be anything, even a for or another if.
+
+  else: works the same way. For several commands leave
+  the line after the colon empty and put the commands
+  below it, indented further. The else: itself stays
+  indented under the if, like before:
+
+    if age > 12 then
+      type("big")
+      type("wow")
+      else:
+        type("small")
+        type("tiny")
+
+  Any line that starts with else: ends the commands of
+  the if above it. If the condition is not true, all the
+  commands under it are skipped.
+  A nested if needs its own else: indented further in:
+
+    if a = 1 then
+      if b = 1 then type("both")
+        else: type("only a")
 
 for(v = i, t = 10, i1)
   Repeats the lines under it, counting as it goes.
@@ -168,7 +201,8 @@ Clear, or until the page crashes. A loop that prints a huge amount of text can c
 8. type("asd, {a]! {a] works just like python print(f"a [a]") function, except you don't have to type f! it can get printed as plain text if you put (dont) before it, write [a} or if there is no variable named a.
 
 9. INDENTING
-   Lines under a for, and else: lines, must start with
+   Lines under a for, lines under a then or else: that
+   has nothing after it, and else: lines, must start with
    a tab or at least 2 spaces. All other lines can be
    indented or not, it makes no difference.
 
@@ -275,6 +309,10 @@ today()         the date or time
 -------------------------------------
  CHANGELOG
 -------------------------------------
+
+2026 (v1.3.1): more than one command in if and else:
+      (end the line with then or else: and put the
+      commands below it, indented)
 
 2026 (v1.3): math with variables (age+1), if ... then,
       else:, for(v = i, t = 10, i1), {intend), error
