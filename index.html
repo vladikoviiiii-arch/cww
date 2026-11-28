@@ -184,7 +184,6 @@ async function run(src,name){
     var ti=findThen(rest);
     if(ti<0)throw 'if needs then!';
     var cond=rest.slice(0,ti).trim(),cmd=rest.slice(ti+4).trim();
-    if(!cmd)throw 'nothing after then!';
     var o=findOp(cond);
     if(!o)throw 'if needs something to compare!';
     var left=cond.slice(0,o.i).trim(),right=cond.slice(o.i+o.op.length).trim();
@@ -275,27 +274,52 @@ async function run(src,name){
       }
     }finally{ctx.loops.pop()}
   }
+  function wd(ws){return ws.replace(/\t/g,'  ').length}
+  function isElse(t){return /^else(\s|:|$)/.test(t)&&!/^else\s*=/.test(t)}
+  function isMulti(t){return /(^|\s)then$/.test(t)}
+  function takeBody(list,i,stopElse){
+    var base=wd(list[i].ws),j=i+1,bw=null,body=[];
+    while(j<list.length){
+      var x=list[j];
+      if(!indented(x.ws)||wd(x.ws)<=base)break;
+      if(bw===null)bw=wd(x.ws);
+      if(stopElse&&isElse(x.t)&&wd(x.ws)<=bw)break;
+      body.push({n:x.n,t:x.t,ws:unindent(x.ws)});j++;
+    }
+    return {body:body,end:j-1};
+  }
   async function execBlock(list,inLoop){
     var lastIf=null;
     for(var i=0;i<list.length;i++){
       stop();
       var it=list[i],t=it.t;
       try{
-        if(/^else(\s|:|$)/.test(t)&&!/^else\s*=/.test(t)){
+        if(isElse(t)){
+          var em=t.match(/^else\s*(:?)(.*)$/),ec=em[2].trim(),ebody=[];
+          if(em[1]&&!ec){var tb=takeBody(list,i,false);ebody=tb.body;i=tb.end}
           if(!indented(it.ws))throw 'else needs a tab or 2 spaces before it!';
           if(!lastIf)throw 'else needs if!';
           if(lastIf.used)throw 'this if already has an else!';
-          var em=t.match(/^else\s*(:?)(.*)$/);
           if(!em[1])throw 'else needs :';
-          var ec=em[2].trim();
-          if(!ec)throw 'nothing after else:';
           lastIf.used=true;
-          if(!lastIf.result)await execSimple(ec);
+          if(ec){
+            if(!lastIf.result)await execSimple(ec);
+          }else{
+            if(!ebody.length)throw 'nothing after else:';
+            if(!lastIf.result)await execBlock(ebody,inLoop);
+          }
         }else if(/^if\s/.test(t)&&!/^if\s*=/.test(t)){
+          var ibody=[];
+          if(isMulti(t)){var ib=takeBody(list,i,true);ibody=ib.body;i=ib.end}
           lastIf={result:true,used:false};
           var r=evalIf(t);
           lastIf.result=r.result;
-          if(r.result)await execSimple(r.cmd);
+          if(r.cmd){
+            if(r.result)await execSimple(r.cmd);
+          }else{
+            if(!ibody.length)throw 'nothing after then!';
+            if(r.result)await execBlock(ibody,inLoop);
+          }
         }else if(/^for\s*\(/.test(t)){
           lastIf=null;
           var body=[],j=i+1;
